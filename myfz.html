@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>四3班分组管理系统 - 吴老师专用</title>
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', 'Segoe UI', 'PingFang SC', sans-serif;
+        }
+        
+        :root {
+            --primary-blue: #2c5aa0;
+            --primary-light: #4a7bc8;
+            --accent-orange: #ff9800;
+            --accent-gold: #ffc107;
+            --success-green: #4caf50;
+            --warning-orange: #ff9800;
+            --danger-red: #f44336;
+            --light-gray: #f5f7fa;
+            --medium-gray: #e0e0e0;
+            --dark-gray: #333333;
+            --white: #ffffff;
+            --leader-bg: #e8f4fd;
+            --leader-border: #ffc107;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--dark-gray);
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: var(--white);
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+            overflow: hidden;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        
+        /* 头部样式 */
+        .header {
+            background: linear-gradient(135deg, var(--primary-blue), #3b6bc5);
+            color: var(--white);
+            padding: 35px 40px 30px;
+            text-align: center;
+            position: relative;
+            border-bottom: 6px solid var(--accent-gold);
+        }
+        
+        .header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 8px;
+            text-shadow: 1px 2px 4px rgba(0, 0, 0, 0.2);
+            letter-spacing: 1px;
+        }
+        
+        .header .subtitle {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+        
+        .header .teacher-info {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background-color: rgba(255, 255, 255, 0.15);
+            padding: 10px 25px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+        }
+        
+        .class-info {
+            display: inline-block;
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            margin-top: 10px;
+        }
+        
+        /* 控制面板样式 */
+        .control-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            padding: 25px 40px;
+            background-color: var(--light-gray);
+            border-bottom: 1px solid var(--medium-gray);
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.12);
+        }
+        
+        .btn:active {
+            transform: translateY(-1px);
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-blue);
+            color: var(--white);
+        }
+        
+        .btn-primary:hover {
+            background-color: #23427c;
+        }
+        
+        .btn-success {
+            background-color: var(--success-green);
+            color: var(--white);
+        }
+        
+        .btn-success:hover {
+            background-color: #3d8b40;
+        }
+        
+        .btn-warning {
+            background-color: var(--warning-orange);
+            color: var(--white);
+        }
+        
+        .btn-warning:hover {
+            background-color: #e68900;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger-red);
+            color: var(--white);
+        }
+        
+        .btn-danger:hover {
+            background-color: #d32f2f;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+            color: var(--white);
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        
+        .control-left, .control-right {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        /* 密码输入样式 */
+        .password-input {
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            width: 200px;
+            transition: all 0.3s;
+        }
+        
+        .password-input:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(44, 90, 160, 0.1);
+        }
+        
+        /* 状态栏样式 */
+        .status-bar {
+            padding: 15px 40px;
+            background-color: #e8f4fd;
+            color: var(--primary-blue);
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(44, 90, 160, 0.1);
+        }
+        
+        .edit-badge {
+            background-color: var(--accent-gold);
+            color: #333;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+        
+        /* 分组展示区样式 */
+        .groups-container {
+            padding: 30px 40px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 30px;
+        }
+        
+        .group-card {
+            background-color: var(--white);
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+            padding: 25px;
+            border: 2px solid rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .group-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.12);
+        }
+        
+        .group-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, var(--primary-blue), var(--primary-light));
+        }
+        
+        .group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .group-number {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--primary-blue);
+            background-color: #e8f4fd;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid rgba(44, 90, 160, 0.1);
+        }
+        
+        .group-count {
+            font-size: 1.1rem;
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .member-list {
+            list-style: none;
+        }
+        
+        .member-item {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #f8f9fa;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+        
+        .member-item:hover {
+            background-color: #e9ecef;
+            border-color: #dee2e6;
+        }
+        
+        .member-item.leader {
+            background-color: var(--leader-bg);
+            border: 2px solid var(--leader-border);
+            font-weight: 600;
+            color: #1565c0;
+        }
+        
+        .member-actions {
+            display: flex;
+            gap: 8px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        
+        .member-item:hover .member-actions {
+            opacity: 1;
+        }
+        
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            background-color: white;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .make-leader-btn {
+            background-color: #e8f4fd;
+            color: var(--primary-blue);
+            border: 1px solid #bbdefb;
+        }
+        
+        .move-btn {
+            background-color: #f1f8e9;
+            color: #689f38;
+            border: 1px solid #dcedc8;
+        }
+        
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(3px);
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 15px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            animation: modalFadeIn 0.3s ease;
+        }
+        
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .modal-header {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: var(--primary-blue);
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .modal-body {
+            margin: 20px 0;
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 25px;
+        }
+        
+        /* 拖拽样式 */
+        .dragging {
+            opacity: 0.6;
+            border: 2px dashed var(--primary-blue) !important;
+            transform: rotate(3deg);
+        }
+        
+        .drop-zone {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            color: #7f8c8d;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+        
+        .drop-zone:hover, .drop-zone.drag-over {
+            border-color: var(--primary-blue);
+            background-color: rgba(44, 90, 160, 0.05);
+            color: var(--primary-blue);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .groups-container {
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .header .teacher-info {
+                position: static;
+                margin-top: 15px;
+                display: inline-block;
+            }
+            
+            .control-panel {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .control-left, .control-right {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .groups-container {
+                grid-template-columns: 1fr;
+                padding: 20px;
+            }
+            
+            .password-input {
+                width: 100%;
+            }
+        }
+        
+        /* 编辑模式样式 */
+        .edit-mode .group-card {
+            border: 2px solid rgba(44, 90, 160, 0.2);
+        }
+        
+        .edit-mode .member-item {
+            cursor: move;
+        }
+        
+        /* 文件上传样式 */
+        .file-input {
+            display: none;
+        }
+        
+        .file-label {
+            padding: 12px 25px;
+            background-color: var(--primary-blue);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .file-label:hover {
+            background-color: #23427c;
+        }
+        
+        /* 空状态样式 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            grid-column: 1 / -1;
+            color: #666;
+        }
+        
+        .empty-state h3 {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: #444;
+        }
+        
+        .empty-state p {
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+        
+        /* 学生列表项 */
+        .student-name {
+            font-size: 1.1rem;
+        }
+        
+        .leader-badge {
+            display: inline-block;
+            background-color: var(--accent-gold);
+            color: #333;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            margin-left: 8px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>四3班分组管理系统</h1>
+            <div class="subtitle">四年级3班 - 协作学习小组管理工具</div>
+            <div class="class-info">共50名学生 | 12个学习小组</div>
+            <div class="teacher-info">由四3班班主任吴老师制作</div>
+        </div>
+        
+        <!-- 状态栏 -->
+        <div class="status-bar" id="statusBar">
+            <div id="statusMessage">已加载四3班50名学生名单，点击"自动分组"开始</div>
+            <div id="editStatus">查看模式</div>
+        </div>
+        
+        <!-- 控制面板 -->
+        <div class="control-panel">
+            <div class="control-left">
+                <input type="file" id="excelFile" class="file-input" accept=".xlsx, .xls, .csv">
+                <label for="excelFile" class="file-label">
+                    📁 导入新名单
+                </label>
+                <button class="btn btn-success" id="autoGroupBtn">
+                    🔀 自动分组
+                </button>
+                <button class="btn btn-warning" id="randomGroupBtn">
+                    🎲 随机分组
+                </button>
+                <button class="btn btn-secondary" id="resetBtn">
+                    🔄 重置分组
+                </button>
+            </div>
+            
+            <div class="control-right">
+                <input type="password" id="passwordInput" class="password-input" placeholder="输入密码进入编辑模式">
+                <button class="btn btn-primary" id="editModeBtn">
+                    🔑 进入编辑模式
+                </button>
+                <button class="btn btn-danger" id="saveBtn" disabled>
+                    💾 保存分组
+                </button>
+                <button class="btn btn-warning" id="exportBtn">
+                    📥 导出Excel
+                </button>
+            </div>
+        </div>
+        
+        <!-- 分组展示区 -->
+        <div class="groups-container" id="groupsContainer">
+            <!-- 分组卡片将动态生成在这里 -->
+        </div>
+    </div>
+    
+    <!-- 密码验证模态框 -->
+    <div class="modal" id="passwordModal">
+        <div class="modal-content">
+            <h3 class="modal-header">教师身份验证</h3>
+            <div class="modal-body">
+                <p>请输入密码进入编辑模式（默认密码：<strong>123456</strong>）</p>
+                <input type="password" id="modalPassword" class="password-input" style="width: 100%; margin: 20px 0;" placeholder="请输入6位数字密码">
+                <p style="font-size: 0.9rem; color: #666; margin-top: 10px;">进入编辑模式后，您可以拖动调整分组、设置组长、移动学生。</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelModalBtn">取消</button>
+                <button class="btn btn-primary" id="confirmPasswordBtn">确认进入</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 移动学生模态框 -->
+    <div class="modal" id="moveModal">
+        <div class="modal-content">
+            <h3 class="modal-header">移动学生</h3>
+            <div class="modal-body">
+                <p>将 <span id="moveStudentName" style="font-weight: bold; color: var(--primary-blue);"></span> 移动到：</p>
+                <div id="groupSelection" style="margin: 20px 0; max-height: 300px; overflow-y: auto;">
+                    <!-- 组别选择将动态生成 -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelMoveBtn">取消</button>
+                <button class="btn btn-primary" id="confirmMoveBtn">确认移动</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let students = [];
+        let groups = [];
+        let isEditMode = false;
+        let currentStudentToMove = null;
+        const PASSWORD = "123456"; // 默认密码
+        const DEFAULT_GROUP_COUNT = 12;
+        
+        // 从文档中提取的四3班学生名单
+        const CLASS_STUDENTS = [
+            "刘昱晨", "缪梓乐", "徐艺彬", "罗翰霖", "罗卓霖", 
+            "唐孝霖", "李杨硕", "黄皓轩", "吴皓峻", "刘彦泽", 
+            "詹博睿", "刘福泰", "贺璟宇", "谢艺博", "杨俊熙", 
+            "黄若科", "钟义涵", "方奕添", "陈忠宪", "王随安", 
+            "王嘉成", "肖文宇", "黄睿航", "陈轩锐", "林梓诚", 
+            "詹远征", "田沐橙", "游心玥", "杨佳琪", "林子恩", 
+            "白素冰", "张紫依", "黄梓媛", "钟瑜芯", "沈羽彤", 
+            "邱嘉琪", "段佳欣", "曹子琳", "梁依彤", "魏诗筠", 
+            "薛颖儿", "吴诗诗", "林双", "黎欣怡", "王思然", 
+            "曹靖涵", "陈秀英", "吕昱柠", "刘奕淳", "周鸿基"
+        ];
+        
+        // DOM 元素
+        const excelFileInput = document.getElementById('excelFile');
+        const autoGroupBtn = document.getElementById('autoGroupBtn');
+        const randomGroupBtn = document.getElementById('randomGroupBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const editModeBtn = document.getElementById('editModeBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const passwordInput = document.getElementById('passwordInput');
+        const passwordModal = document.getElementById('passwordModal');
+        const modalPassword = document.getElementById('modalPassword');
+        const confirmPasswordBtn = document.getElementById('confirmPasswordBtn');
+        const cancelModalBtn = document.getElementById('cancelModalBtn');
+        const groupsContainer = document.getElementById('groupsContainer');
+        const moveModal = document.getElementById('moveModal');
+        const moveStudentName = document.getElementById('moveStudentName');
+        const groupSelection = document.getElementById('groupSelection');
+        const cancelMoveBtn = document.getElementById('cancelMoveBtn');
+        const confirmMoveBtn = document.getElementById('confirmMoveBtn');
+        const statusBar = document.getElementById('statusBar');
+        const statusMessage = document.getElementById('statusMessage');
+        const editStatus = document.getElementById('editStatus');
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化学生数据
+            initializeStudents();
+            
+            // 加载保存的分组数据
+            loadFromLocalStorage();
+            
+            // 如果本地没有保存的数据，自动分组
+            if (groups.length === 0) {
+                autoGroup();
+            } else {
+                renderGroups();
+            }
+            
+            // 事件监听器
+            excelFileInput.addEventListener('change', handleFileUpload);
+            autoGroupBtn.addEventListener('click', autoGroup);
+            randomGroupBtn.addEventListener('click', randomGroup);
+            resetBtn.addEventListener('click', resetGroups);
+            editModeBtn.addEventListener('click', toggleEditMode);
+            saveBtn.addEventListener('click', saveGroups);
+            exportBtn.addEventListener('click', exportToExcel);
+            confirmPasswordBtn.addEventListener('click', confirmPassword);
+            cancelModalBtn.addEventListener('click', () => passwordModal.style.display = 'none');
+            cancelMoveBtn.addEventListener('click', () => moveModal.style.display = 'none');
+            confirmMoveBtn.addEventListener('click', confirmMoveStudent);
+            
+            // 密码输入框回车确认
+            passwordInput.addEventListener('keyup', function(event) {
+                if (event.key === 'Enter') {
+                    toggleEditMode();
+                }
+            });
+            
+            modalPassword.addEventListener('keyup', function(event) {
+                if (event.key === 'Enter') {
+                    confirmPassword();
+                }
+            });
+        });
+        
+        // 初始化学生数据
+        function initializeStudents() {
+            students = CLASS_STUDENTS.map(name => ({ 
+                id: generateId(), 
+                name: name,
+                isLeader: false 
+            }));
+            
+            updateStatus(`已加载四3班 ${students.length} 名学生名单`, 'success');
+        }
+        
+        // 处理Excel文件上传
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+                    
+                    // 提取学生名单（假设第一列是学生姓名）
+                    const importedStudents = jsonData
+                        .slice(1) // 跳过标题行
+                        .map(row => row[0]) // 获取第一列
+                        .filter(name => name && typeof name === 'string' && name.trim() !== '')
+                        .map(name => ({ 
+                            id: generateId(), 
+                            name: name.trim(),
+                            isLeader: false 
+                        }));
+                    
+                    if (importedStudents.length === 0) {
+                        updateStatus('Excel文件中没有找到有效学生姓名，请确保第一列是学生姓名', 'error');
+                        return;
+                    }
+                    
+                    students = importedStudents;
+                    updateStatus(`成功导入 ${students.length} 名学生，已替换原有名单`, 'success');
+                    
+                    // 自动分组
+                    autoGroup();
+                    
+                } catch (error) {
+                    updateStatus('文件读取失败，请检查文件格式', 'error');
+                    console.error(error);
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+        
+        // 自动分组函数
+        function autoGroup() {
+            if (students.length === 0) {
+                updateStatus('没有学生数据，请先导入或初始化学生名单', 'error');
+                return;
+            }
+            
+            // 清空现有分组
+            groups = [];
+            
+            // 创建12个空组
+            for (let i = 1; i <= DEFAULT_GROUP_COUNT; i++) {
+                groups.push({
+                    id: i,
+                    number: i,
+                    members: []
+                });
+            }
+            
+            // 打乱学生顺序
+            const shuffledStudents = [...students].sort(() => Math.random() - 0.5);
+            
+            // 计算每组应分配人数
+            const baseCount = Math.floor(shuffledStudents.length / DEFAULT_GROUP_COUNT);
+            const remainder = shuffledStudents.length % DEFAULT_GROUP_COUNT;
+            
+            // 平均分配学生到各组
+            let studentIndex = 0;
+            for (let i = 0; i < DEFAULT_GROUP_COUNT; i++) {
+                // 计算当前组应分配的人数
+                const count = baseCount + (i < remainder ? 1 : 0);
+                
+                // 分配学生
+                for (let j = 0; j < count; j++) {
+                    if (studentIndex < shuffledStudents.length) {
+                        const studentCopy = { ...shuffledStudents[studentIndex] };
+                        groups[i].members.push(studentCopy);
+                        studentIndex++;
+                    }
+                }
+            }
+            
+            // 为每组指定组长（第一个成员）
+            groups.forEach(group => {
+                if (group.members.length > 0) {
+                    group.members[0].isLeader = true;
+                }
+            });
+            
+            // 渲染分组
+            renderGroups();
+            enableSaveButton();
+            updateStatus(`已将 ${students.length} 名学生均匀分成 ${DEFAULT_GROUP_COUNT} 个小组`, 'success');
+        }
+        
+        // 随机分组
+        function randomGroup() {
+            if (students.length === 0) {
+                updateStatus('没有学生数据，请先导入或初始化学生名单', 'error');
+                return;
+            }
+            
+            // 清空现有分组
+            groups = [];
+            
+            // 创建12个空组
+            for (let i = 1; i <= DEFAULT_GROUP_COUNT; i++) {
+                groups.push({
+                    id: i,
+                    number: i,
+                    members: []
+                });
+            }
+            
+            // 完全随机打乱学生
+            const shuffledStudents = [...students].sort(() => Math.random() - 0.5);
+            
+            // 随机分配学生到各组
+            shuffledStudents.forEach(student => {
+                // 随机选择一个组
+                const randomGroupIndex = Math.floor(Math.random() * DEFAULT_GROUP_COUNT);
+                const studentCopy = { ...student };
+                groups[randomGroupIndex].members.push(studentCopy);
+            });
+            
+            // 为每组指定组长（随机选择）
+            groups.forEach(group => {
+                if (group.members.length > 0) {
+                    const randomLeaderIndex = Math.floor(Math.random() * group.members.length);
+                    group.members[randomLeaderIndex].isLeader = true;
+                }
+            });
+            
+            // 渲染分组
+            renderGroups();
+            enableSaveButton();
+            updateStatus(`已随机分配 ${students.length} 名学生到 ${DEFAULT_GROUP_COUNT} 个小组`, 'success');
+        }
+        
+        // 重置分组
+        function resetGroups() {
+            if (confirm('确定要重置所有分组吗？这将清除当前所有分组信息。')) {
+                groups = [];
+                renderGroups();
+                saveBtn.disabled = true;
+                updateStatus('已重置所有分组', 'info');
+            }
+        }
+        
+        // 渲染分组
+        function renderGroups() {
+            if (groups.length === 0) {
+                groupsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <h3>暂无分组数据</h3>
+                        <p>请点击"自动分组"或"随机分组"按钮创建分组</p>
+                        <button class="btn btn-success" id="emptyAutoGroupBtn" style="margin-top: 20px;">
+                            🔀 开始自动分组
+                        </button>
+                    </div>
+                `;
+                
+                // 为自动分组按钮添加事件
+                document.getElementById('emptyAutoGroupBtn')?.addEventListener('click', autoGroup);
+                return;
+            }
+            
+            let html = '';
+            
+            groups.forEach(group => {
+                const memberCount = group.members.length;
+                
+                html += `
+                <div class="group-card" data-group-id="${group.id}">
+                    <div class="group-header">
+                        <div class="group-number">${group.number}</div>
+                        <div class="group-count">${memberCount} 名学生</div>
+                    </div>
+                    <ul class="member-list" id="group-${group.id}">
+                `;
+                
+                if (memberCount === 0) {
+                    html += `<li style="padding: 20px; text-align: center; color: #95a5a6; font-style: italic;">暂无组员</li>`;
+                } else {
+                    group.members.forEach((member, index) => {
+                        const leaderClass = member.isLeader ? 'leader' : '';
+                        html += `
+                        <li class="member-item ${leaderClass}" 
+                            data-student-id="${member.id}"
+                            draggable="${isEditMode}">
+                            <div class="student-name">
+                                ${member.name} 
+                                ${member.isLeader ? '<span class="leader-badge">组长</span>' : ''}
+                            </div>
+                            ${isEditMode ? `
+                            <div class="member-actions">
+                                ${!member.isLeader ? `<button class="action-btn make-leader-btn" onclick="makeLeader('${member.id}', ${group.id})">设组长</button>` : ''}
+                                <button class="action-btn move-btn" onclick="openMoveModal('${member.id}', ${group.id})">移动</button>
+                            </div>
+                            ` : ''}
+                        </li>
+                        `;
+                    });
+                }
+                
+                // 如果是编辑模式，添加放置区域
+                if (isEditMode) {
+                    html += `<div class="drop-zone" ondrop="dropStudent(event, ${group.id})" ondragover="allowDrop(event)" ondragenter="highlightDropZone(event)" ondragleave="unhighlightDropZone(event)">拖放学生到此处</div>`;
+                }
+                
+                html += `</ul></div>`;
+            });
+            
+            groupsContainer.innerHTML = html;
+            
+            // 如果处于编辑模式，添加拖拽事件
+            if (isEditMode) {
+                setupDragAndDrop();
+            }
+            
+            // 更新状态栏
+            const totalStudents = groups.reduce((total, group) => total + group.members.length, 0);
+            const leaderCount = groups.reduce((total, group) => total + group.members.filter(m => m.isLeader).length, 0);
+            
+            editStatus.innerHTML = isEditMode ? '<span class="edit-badge">编辑模式</span>' : '查看模式';
+            statusMessage.innerHTML = `共 ${totalStudents} 名学生，${leaderCount} 名组长，${groups.length} 个小组`;
+        }
+        
+        // 设置拖放功能
+        function setupDragAndDrop() {
+            const draggableItems = document.querySelectorAll('.member-item[draggable="true"]');
+            
+            draggableItems.forEach(item => {
+                item.addEventListener('dragstart', dragStart);
+                item.addEventListener('dragend', dragEnd);
+            });
+        }
+        
+        function dragStart(event) {
+            event.dataTransfer.setData('text/plain', event.target.dataset.studentId + ',' + event.target.closest('.group-card').dataset.groupId);
+            event.target.classList.add('dragging');
+            event.dataTransfer.effectAllowed = 'move';
+        }
+        
+        function dragEnd(event) {
+            event.target.classList.remove('dragging');
+            // 移除所有高亮的放置区域
+            document.querySelectorAll('.drop-zone.drag-over').forEach(zone => {
+                zone.classList.remove('drag-over');
+            });
+        }
+        
+        function allowDrop(event) {
+            event.preventDefault();
+        }
+        
+        function highlightDropZone(event) {
+            event.preventDefault();
+            event.currentTarget.classList.add('drag-over');
+        }
+        
+        function unhighlightDropZone(event) {
+            event.currentTarget.classList.remove('drag-over');
+        }
+        
+        function dropStudent(event, targetGroupId) {
+            event.preventDefault();
+            
+            const data = event.dataTransfer.getData('text/plain').split(',');
+            const studentId = data[0];
+            const sourceGroupId = parseInt(data[1]);
+            
+            // 找到目标组
+            const targetGroupIndex = groups.findIndex(g => g.id === targetGroupId);
+            const sourceGroupIndex = groups.findIndex(g => g.id === sourceGroupId);
+            
+            if (targetGroupIndex === -1 || sourceGroupIndex === -1) return;
+            
+            // 找到要移动的学生
+            const studentIndex = groups[sourceGroupIndex].members.findIndex(m => m.id === studentId);
+            if (studentIndex === -1) return;
+            
+            // 移动学生
+            const [student] = groups[sourceGroupIndex].members.splice(studentIndex, 1);
+            
+            // 如果移动的是组长，需要在原组重新指定组长
+            if (student.isLeader && groups[sourceGroupIndex].members.length > 0) {
+                groups[sourceGroupIndex].members[0].isLeader = true;
+                student.isLeader = false; // 在新组中不是组长
+            }
+            
+            // 将学生添加到新组
+            groups[targetGroupIndex].members.push(student);
+            
+            // 重新渲染
+            renderGroups();
+            enableSaveButton();
+            
+            // 更新状态
+            updateStatus(`已将 ${student.name} 从第 ${sourceGroupId} 组移动到第 ${targetGroupId} 组`, 'success');
+            
+            // 移除拖动样式
+            document.querySelectorAll('.drop-zone.drag-over').forEach(zone => {
+                zone.classList.remove('drag-over');
+            });
+        }
+        
+        // 设为组长
+        function makeLeader(studentId, groupId) {
+            const groupIndex = groups.findIndex(g => g.id === groupId);
+            if (groupIndex === -1) return;
+            
+            // 取消当前组长
+            let oldLeaderName = '';
+            groups[groupIndex].members.forEach(member => {
+                if (member.isLeader) {
+                    oldLeaderName = member.name;
+                    member.isLeader = false;
+                }
+            });
+            
+            // 设置新组长
+            const studentIndex = groups[groupIndex].members.findIndex(m => m.id === studentId);
+            if (studentIndex !== -1) {
+                groups[groupIndex].members[studentIndex].isLeader = true;
+                renderGroups();
+                enableSaveButton();
+                
+                const studentName = groups[groupIndex].members[studentIndex].name;
+                let message = `已将 ${studentName} 设为第 ${groupId} 组组长`;
+                if (oldLeaderName) {
+                    message += `（原组长：${oldLeaderName}）`;
+                }
+                updateStatus(message, 'success');
+            }
+        }
+        
+        // 打开移动学生模态框
+        function openMoveModal(studentId, currentGroupId) {
+            const groupIndex = groups.findIndex(g => g.id === currentGroupId);
+            if (groupIndex === -1) return;
+            
+            const studentIndex = groups[groupIndex].members.findIndex(m => m.id === studentId);
+            if (studentIndex === -1) return;
+            
+            currentStudentToMove = {
+                id: studentId,
+                name: groups[groupIndex].members[studentIndex].name,
+                currentGroupId: currentGroupId
+            };
+            
+            moveStudentName.textContent = groups[groupIndex].members[studentIndex].name;
+            
+            // 生成组别选择
+            let optionsHtml = '';
+            groups.forEach(group => {
+                if (group.id !== currentGroupId) {
+                    optionsHtml += `
+                    <div style="margin-bottom: 10px; padding: 8px; border-radius: 5px; border: 1px solid #eee;">
+                        <input type="radio" id="group-${group.id}" name="targetGroup" value="${group.id}">
+                        <label for="group-${group.id}" style="margin-left: 8px; cursor: pointer;">
+                            <strong>第 ${group.id} 组</strong> (${group.members.length} 人)
+                        </label>
+                    </div>
+                    `;
+                }
+            });
+            
+            groupSelection.innerHTML = optionsHtml || '<p style="color: #666; text-align: center;">没有其他可选的组</p>';
+            moveModal.style.display = 'flex';
+            
+            // 自动选择第一个选项
+            const firstOption = document.querySelector('input[name="targetGroup"]');
+            if (firstOption) firstOption.checked = true;
+        }
+        
+        // 确认移动学生
+        function confirmMoveStudent() {
+            if (!currentStudentToMove) return;
+            
+            const selectedGroup = document.querySelector('input[name="targetGroup"]:checked');
+            if (!selectedGroup) {
+                updateStatus('请选择一个目标组', 'error');
+                return;
+            }
+            
+            const targetGroupId = parseInt(selectedGroup.value);
+            const sourceGroupId = currentStudentToMove.currentGroupId;
+            
+            // 找到目标组
+            const targetGroupIndex = groups.findIndex(g => g.id === targetGroupId);
+            const sourceGroupIndex = groups.findIndex(g => g.id === sourceGroupId);
+            
+            if (targetGroupIndex === -1 || sourceGroupIndex === -1) return;
+            
+            // 找到要移动的学生
+            const studentIndex = groups[sourceGroupIndex].members.findIndex(m => m.id === currentStudentToMove.id);
+            if (studentIndex === -1) return;
+            
+            // 移动学生
+            const [student] = groups[sourceGroupIndex].members.splice(studentIndex, 1);
+            
+            // 如果移动的是组长，需要在原组重新指定组长
+            if (student.isLeader && groups[sourceGroupIndex].members.length > 0) {
+                groups[sourceGroupIndex].members[0].isLeader = true;
+                student.isLeader = false; // 在新组中不是组长
+            }
+            
+            // 将学生添加到新组
+            groups[targetGroupIndex].members.push(student);
+            
+            // 重新渲染
+            renderGroups();
+            enableSaveButton();
+            moveModal.style.display = 'none';
+            
+            // 更新状态
+            updateStatus(`已将 ${student.name} 从第 ${sourceGroupId} 组移动到第 ${targetGroupId} 组`, 'success');
+        }
+        
+        // 切换编辑模式
+        function toggleEditMode() {
+            if (isEditMode) {
+                // 退出编辑模式
+                isEditMode = false;
+                editModeBtn.textContent = '🔑 进入编辑模式';
+                editModeBtn.className = 'btn btn-primary';
+                passwordInput.value = '';
+                updateStatus('已退出编辑模式', 'info');
+            } else {
+                // 如果密码输入框有值，验证密码
+                if (passwordInput.value.trim() === PASSWORD) {
+                    isEditMode = true;
+                    editModeBtn.textContent = '🔒 退出编辑模式';
+                    editModeBtn.className = 'btn btn-warning';
+                    updateStatus('已进入编辑模式，可以拖动调整分组、设置组长、移动学生', 'success');
+                } else {
+                    // 显示密码输入模态框
+                    passwordModal.style.display = 'flex';
+                    modalPassword.focus();
+                    modalPassword.value = '';
+                    return;
+                }
+            }
+            
+            // 重新渲染以更新界面状态
+            renderGroups();
+        }
+        
+        // 确认密码
+        function confirmPassword() {
+            if (modalPassword.value.trim() === PASSWORD) {
+                isEditMode = true;
+                editModeBtn.textContent = '🔒 退出编辑模式';
+                editModeBtn.className = 'btn btn-warning';
+                passwordModal.style.display = 'none';
+                modalPassword.value = '';
+                passwordInput.value = '';
+                updateStatus('已进入编辑模式，可以拖动调整分组、设置组长、移动学生', 'success');
+                renderGroups();
+            } else {
+                updateStatus('密码错误，请重试', 'error');
+                modalPassword.value = '';
+                modalPassword.focus();
+            }
+        }
+        
+        // 保存分组
+        function saveGroups() {
+            localStorage.setItem('classGroups', JSON.stringify(groups));
+            updateStatus('分组已保存到本地存储，下次打开浏览器会自动加载', 'success');
+            saveBtn.disabled = true;
+        }
+        
+        // 导出到Excel
+        function exportToExcel() {
+            if (groups.length === 0) {
+                updateStatus('没有分组数据可导出', 'error');
+                return;
+            }
+            
+            try {
+                // 准备数据
+                const data = [];
+                
+                // 添加标题行
+                data.push(['组别', '姓名', '职务']);
+                
+                // 添加每组数据
+                groups.forEach(group => {
+                    // 添加组标题
+                    data.push([`第 ${group.number} 组`, '', '']);
+                    
+                    // 添加组员
+                    group.members.forEach(member => {
+                        data.push([`第 ${group.number} 组`, member.name, member.isLeader ? '组长' : '组员']);
+                    });
+                    
+                    // 每组后添加空行
+                    data.push([]);
+                });
+                
+                // 添加统计信息
+                data.push([]);
+                data.push(['统计信息', '', '']);
+                data.push(['总组数', groups.length, '']);
+                data.push(['总人数', groups.reduce((total, group) => total + group.members.length, 0), '']);
+                data.push(['组长人数', groups.reduce((total, group) => total + group.members.filter(m => m.isLeader).length, 0), '']);
+                
+                // 创建工作表
+                const ws = XLSX.utils.aoa_to_sheet(data);
+                
+                // 设置列宽
+                const wscols = [
+                    { wch: 12 }, // 组别列宽
+                    { wch: 15 }, // 姓名列宽
+                    { wch: 10 }  // 职务列宽
+                ];
+                ws['!cols'] = wscols;
+                
+                // 创建工作簿
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, '四3班分组');
+                
+                // 生成文件名
+                const now = new Date();
+                const dateStr = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
+                const fileName = `四3班分组_${dateStr}.xlsx`;
+                
+                // 导出文件
+                XLSX.writeFile(wb, fileName);
+                
+                updateStatus(`分组已导出为 ${fileName}`, 'success');
+            } catch (error) {
+                updateStatus('导出失败，请重试', 'error');
+                console.error(error);
+            }
+        }
+        
+        // 从本地存储加载数据
+        function loadFromLocalStorage() {
+            try {
+                const savedGroups = localStorage.getItem('classGroups');
+                if (savedGroups) {
+                    groups = JSON.parse(savedGroups);
+                    updateStatus('已加载本地保存的分组数据', 'success');
+                }
+            } catch (error) {
+                console.error('加载本地数据失败:', error);
+                groups = [];
+            }
+        }
+        
+        // 启用保存按钮
+        function enableSaveButton() {
+            saveBtn.disabled = false;
+        }
+        
+        // 更新状态
+        function updateStatus(message, type = 'info') {
+            let backgroundColor, textColor;
+            
+            switch(type) {
+                case 'success':
+                    backgroundColor = '#d4edda';
+                    textColor = '#155724';
+                    break;
+                case 'error':
+                    backgroundColor = '#f8d7da';
+                    textColor = '#721c24';
+                    break;
+                case 'warning':
+                    backgroundColor = '#fff3cd';
+                    textColor = '#856404';
+                    break;
+                default:
+                    backgroundColor = '#d1ecf1';
+                    textColor = '#0c5460';
+            }
+            
+            statusMessage.textContent = message;
+            statusBar.style.backgroundColor = backgroundColor;
+            statusBar.style.color = textColor;
+        }
+        
+        // 生成唯一ID
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+        }
+    </script>
+</body>
+</html>
